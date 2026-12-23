@@ -1,0 +1,1835 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Misi Terang Bersama PJUTS - SMKN 1 Ukui</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js untuk efek suara sintetis tanpa file eksternal -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts: Inter & Orbitron -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #060b19;
+            color: #f8fafc;
+            overflow-x: hidden;
+            touch-action: manipulation;
+            user-select: none;
+        }
+        .font-tech {
+            font-family: 'Orbitron', sans-serif;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #eab308;
+        }
+        /* Animasi Glow & Pulse */
+        @keyframes solarPulse {
+            0%, 100% { box-shadow: 0 0 15px rgba(250, 204, 21, 0.4); }
+            50% { box-shadow: 0 0 28px rgba(250, 204, 21, 0.85); }
+        }
+        .solar-glow {
+            animation: solarPulse 2.5s infinite ease-in-out;
+        }
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-4px); }
+        }
+        .float-anim {
+            animation: floatSlow 3s infinite ease-in-out;
+        }
+        /* Canvas styling */
+        #mazeCanvas {
+            display: block;
+            border-radius: 1rem;
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.8), 0 0 20px rgba(14, 165, 233, 0.15);
+            background-color: #030712;
+        }
+        /* Tombol D-Pad Game */
+        .dpad-btn {
+            background: linear-gradient(145deg, #1e293b, #0f172a);
+            border: 1px solid #334155;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.1);
+            transition: all 0.1s ease;
+        }
+        .dpad-btn:active {
+            transform: scale(0.92);
+            background: #eab308;
+            color: #0f172a;
+            border-color: #fef08a;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between bg-gradient-to-b from-[#060b19] via-[#0b132b] to-[#050914]">
+
+    <!-- HEADER IDENTITAS & HUD -->
+    <header class="w-full bg-slate-900/90 backdrop-blur-md border-b border-slate-800 sticky top-0 z-30 px-3 py-2.5 sm:px-6">
+        <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <!-- Identitas Sekolah & Game -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-slate-950 shadow-lg shadow-amber-500/20 shrink-0">
+                    <!-- Ikon Matahari / PJUTS SVG -->
+                    <svg class="w-6 h-6 sm:w-7 sm:h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="4" fill="currentColor"/>
+                        <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-tech text-sm sm:text-lg font-bold tracking-wider text-amber-400 leading-tight">
+                        MISI TERANG BERSAMA PJUTS
+                    </h1>
+                    <p class="text-[11px] sm:text-xs text-sky-300 font-medium">
+                        SMKN 1 Ukui • Teknik Energi Terbarukan (PLTS)
+                    </p>
+                </div>
+            </div>
+
+            <!-- Status HUD (Cekpoin, Energi, Timer, Audio) -->
+            <div class="flex items-center gap-2 sm:gap-4 text-xs sm:text-sm">
+                <!-- Progres Cekpoin -->
+                <div class="bg-slate-800/90 border border-slate-700 px-2.5 py-1.5 rounded-xl flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span class="text-slate-400 hidden sm:inline">Cekpoin:</span>
+                    <span id="hudCheckpoint" class="font-tech font-bold text-emerald-400">0/4</span>
+                </div>
+
+                <!-- Progres Soal -->
+                <div class="bg-slate-800/90 border border-slate-700 px-2.5 py-1.5 rounded-xl flex items-center gap-1.5">
+                    <span class="text-slate-400 hidden sm:inline">Soal:</span>
+                    <span id="hudQuestions" class="font-tech font-bold text-purple-300">0/15</span>
+                </div>
+
+                <!-- Skor Nilai -->
+                <div class="bg-slate-800/90 border border-slate-700 px-2.5 py-1.5 rounded-xl flex items-center gap-1.5">
+                    <svg class="w-4 h-4 text-amber-400" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd"/>
+                    </svg>
+                    <span id="hudScore" class="font-tech font-bold text-amber-300">0 Poin</span>
+                </div>
+
+                <!-- Timer -->
+                <div class="bg-slate-800/90 border border-slate-700 px-2.5 py-1.5 rounded-xl flex items-center gap-1.5">
+                    <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="10"/><path stroke-linecap="round" d="M12 6v6l4 2"/>
+                    </svg>
+                    <span id="hudTimer" class="font-tech font-bold text-sky-300">00:00</span>
+                </div>
+
+                <!-- Tombol Mute/Unmute -->
+                <button id="btnSound" title="Suara Efek" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 transition">
+                    <svg id="iconSoundOn" class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                    </svg>
+                    <svg id="iconSoundOff" class="w-4 h-4 text-slate-500 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- KONTEN UTAMA GAME -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-3 py-3 sm:px-6 sm:py-5 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-5">
+        
+        <!-- AREA KANVAS LABIRIN -->
+        <div class="w-full lg:w-2/3 flex flex-col items-center">
+            <!-- Banner Misi Aktif -->
+            <div class="w-full bg-slate-900/80 border border-slate-800 rounded-2xl p-3 mb-3 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <span id="missionBadge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0">
+                        MISI 1
+                    </span>
+                    <p id="missionText" class="text-xs sm:text-sm text-slate-200 font-medium">
+                        Temukan & nyalakan <strong>Tiang PJUTS #1</strong> (Level 1: Komponen Utama)!
+                    </p>
+                </div>
+                <button id="btnHintRadar" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 text-xs font-semibold transition flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                    <span>Radar</span>
+                </button>
+            </div>
+
+            <!-- Container Responsif Canvas -->
+            <div id="canvasContainer" class="w-full aspect-square max-w-[560px] relative flex items-center justify-center">
+                <canvas id="mazeCanvas"></canvas>
+                
+                <!-- Toast Notifikasi Melayang di Atas Canvas -->
+                <div id="gameToast" class="pointer-events-none opacity-0 transition-opacity duration-300 absolute top-4 left-1/2 -translate-x-1/2 bg-slate-900/95 border border-amber-400/50 text-amber-200 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold shadow-xl text-center w-max max-w-[90%]">
+                    Pesan notifikasi
+                </div>
+            </div>
+
+            <!-- Kontrol Sentuh D-Pad (Muncul terutama di layar sentuh / mobile & tablet) -->
+            <div class="mt-4 grid grid-cols-3 gap-2 w-44 sm:w-48 lg:hidden">
+                <div></div>
+                <button id="btnUp" aria-label="Atas" class="dpad-btn h-12 rounded-2xl flex items-center justify-center text-slate-200">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+                </button>
+                <div></div>
+                <button id="btnLeft" aria-label="Kiri" class="dpad-btn h-12 rounded-2xl flex items-center justify-center text-slate-200">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                </button>
+                <button id="btnDown" aria-label="Bawah" class="dpad-btn h-12 rounded-2xl flex items-center justify-center text-slate-200">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <button id="btnRight" aria-label="Kanan" class="dpad-btn h-12 rounded-2xl flex items-center justify-center text-slate-200">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- PANEL SAMPING: ALUR CEKPOIN & LEGENDA TEKNISI -->
+        <aside class="w-full lg:w-1/3 bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
+            <div>
+                <h2 class="font-tech text-sm font-bold text-sky-400 uppercase tracking-wider mb-1">
+                    Alur Misi Jaringan PJUTS
+                </h2>
+                <p class="text-xs text-slate-400">
+                    Nyalakan ke-4 tiang PJUTS secara berurutan untuk membuka gerbang menuju Gardu Utama.
+                </p>
+            </div>
+
+            <!-- Daftar 4 Cekpoin -->
+            <div class="space-y-2.5" id="checkpointListUI">
+                <!-- Item 1 -->
+                <div id="cpCard1" class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/40 flex items-center gap-3 transition">
+                    <div id="cpIcon1" class="w-8 h-8 rounded-lg bg-amber-500 text-slate-950 font-tech font-bold flex items-center justify-center text-sm shrink-0">1</div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xs font-bold text-amber-300 truncate">Level 1: Pemanasan</h3>
+                            <span id="cpStatus1" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">AKTIF</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 truncate">Komponen Utama PJUTS</p>
+                    </div>
+                </div>
+
+                <!-- Item 2 -->
+                <div id="cpCard2" class="p-3 rounded-xl bg-slate-800/50 border border-slate-700/60 flex items-center gap-3 opacity-60 transition">
+                    <div id="cpIcon2" class="w-8 h-8 rounded-lg bg-slate-700 text-slate-300 font-tech font-bold flex items-center justify-center text-sm shrink-0">2</div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xs font-bold text-slate-300 truncate">Level 2: Tantangan Lapangan</h3>
+                            <span id="cpStatus2" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-800 text-slate-400">TERKUNCI</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 truncate">Instalasi & Orientasi Panel</p>
+                    </div>
+                </div>
+
+                <!-- Item 3 -->
+                <div id="cpCard3" class="p-3 rounded-xl bg-slate-800/50 border border-slate-700/60 flex items-center gap-3 opacity-60 transition">
+                    <div id="cpIcon3" class="w-8 h-8 rounded-lg bg-slate-700 text-slate-300 font-tech font-bold flex items-center justify-center text-sm shrink-0">3</div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xs font-bold text-slate-300 truncate">Level 3: Detektif Sistem</h3>
+                            <span id="cpStatus3" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-800 text-slate-400">TERKUNCI</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 truncate">Cara Kerja & Teknologi</p>
+                    </div>
+                </div>
+
+                <!-- Item 4 -->
+                <div id="cpCard4" class="p-3 rounded-xl bg-slate-800/50 border border-slate-700/60 flex items-center gap-3 opacity-60 transition">
+                    <div id="cpIcon4" class="w-8 h-8 rounded-lg bg-slate-700 text-slate-300 font-tech font-bold flex items-center justify-center text-sm shrink-0">4</div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xs font-bold text-slate-300 truncate">Level 4: Bos Terakhir</h3>
+                            <span id="cpStatus4" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-800 text-slate-400">TERKUNCI</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 truncate">Hitungan & Troubleshooting</p>
+                    </div>
+                </div>
+
+                <!-- Finis -->
+                <div id="cpCardFinish" class="p-3 rounded-xl bg-slate-800/50 border border-slate-700/60 flex items-center gap-3 opacity-60 transition">
+                    <div id="cpIconFinish" class="w-8 h-8 rounded-lg bg-slate-700 text-slate-300 font-tech font-bold flex items-center justify-center text-sm shrink-0">★</div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xs font-bold text-slate-300 truncate">Gardu Utama (Finis)</h3>
+                            <span id="cpStatusFinish" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-800 text-slate-400">TERKUNCI</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 truncate">Selesaikan Seluruh Jaringan</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Legenda Peta -->
+            <div class="pt-3 border-t border-slate-800">
+                <h3 class="text-xs font-bold text-slate-300 mb-2">Legenda Peta Labirin:</h3>
+                <div class="grid grid-cols-2 gap-2 text-[11px] text-slate-400">
+                    <div class="flex items-center gap-2">
+                        <span class="w-3.5 h-3.5 rounded-full bg-sky-400 inline-block shadow shadow-sky-400/50"></span>
+                        <span>Siswa (Kamu)</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-3.5 h-3.5 rounded-full bg-amber-400 inline-block shadow shadow-amber-400/50"></span>
+                        <span>Tiang PJUTS Aktif</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-3.5 h-3.5 rounded bg-rose-500/80 border border-rose-400 inline-block"></span>
+                        <span>Gerbang Terkunci</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-3.5 h-3.5 rounded bg-emerald-400 inline-block shadow shadow-emerald-400/50"></span>
+                        <span>Gardu Utama (Finis)</span>
+                    </div>
+                </div>
+                <p class="mt-3 text-[11px] text-slate-500">
+                    Gunakan tombol <strong>Panah Keyboard / WASD</strong> atau usap (swipe) / tombol D-Pad untuk bergerak.
+                </p>
+            </div>
+
+            <!-- Kartu Identitas Siswa Aktif -->
+            <div class="pt-3 border-t border-slate-800 flex items-center justify-between gap-2 text-xs">
+                <div class="min-w-0">
+                    <p class="text-[10px] uppercase tracking-wider text-slate-400">Identitas Siswa:</p>
+                    <p id="sidebarStudentName" class="font-bold text-white truncate">Siswa SMKN 1 Ukui</p>
+                </div>
+                <span id="sidebarStudentClass" class="px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-500/30 text-sky-300 font-semibold shrink-0">
+                    XI TET
+                </span>
+            </div>
+        </aside>
+    </main>
+
+    <!-- MODAL PEMBUKA (LOGIN SISWA & BRIEFING MISI) -->
+    <div id="introModal" class="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+            <!-- Dekorasi Cahaya Atas -->
+            <div class="absolute -top-24 -right-24 w-48 h-48 bg-amber-500/20 rounded-full blur-3xl pointer-events-none"></div>
+            
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-400">
+                    <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                </div>
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-widest text-emerald-400">SMKN 1 Ukui • Teknik Energi Terbarukan</span>
+                    <h2 class="font-tech text-xl sm:text-2xl font-extrabold text-white">Misi Terang Bersama PJUTS</h2>
+                </div>
+            </div>
+
+            <p class="text-sm text-slate-300 leading-relaxed mb-4">
+                Selamat datang, <strong>Siswa PLTS</strong>! Malam ini jalur jalan raya mengalami pemadaman total. Tugasmu adalah menyusuri labirin jaringan jalan dan menyalakan <strong>4 Tiang Lampu PJUTS</strong> secara berurutan hingga mencapai <strong>Gardu Utama</strong>.
+            </p>
+
+            <div class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 mb-5 space-y-2.5 text-xs sm:text-sm text-slate-300">
+                <div class="flex items-start gap-2.5">
+                    <span class="text-amber-400 font-bold">1.</span>
+                    <span>Susuri labirin gelap menggunakan <strong>Panah / WASD / D-Pad</strong>.</span>
+                </div>
+                <div class="flex items-start gap-2.5">
+                    <span class="text-amber-400 font-bold">2.</span>
+                    <span>Di setiap Cekpoin (1 s.d. 4), jawab tantangan materi PJUTS untuk menyalakan lampu jalan & membuka gerbang berikutnya.</span>
+                </div>
+                <div class="flex items-start gap-2.5">
+                    <span class="text-emerald-400 font-bold">3.</span>
+                    <span>Salah menjawab? Jangan panik! Sistem akan memberi <strong>petunjuk materi interaktif</strong> agar kamu bisa menganalisis jawaban yang benar.</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+                <div class="sm:col-span-2">
+                    <label for="playerNameInput" class="block text-xs font-semibold text-slate-400 mb-1.5">Nama Siswa:</label>
+                    <input type="text" id="playerNameInput" placeholder="Masukkan nama lengkap siswa..." class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400 transition">
+                </div>
+                <div>
+                    <label for="playerClassInput" class="block text-xs font-semibold text-slate-400 mb-1.5">Kelas:</label>
+                    <input type="text" id="playerClassInput" placeholder="Contoh: XI TET 1" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400 transition">
+                </div>
+            </div>
+
+            <button id="btnStartGame" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-tech font-bold text-sm sm:text-base tracking-wide shadow-lg shadow-amber-500/25 transition transform active:scale-98">
+                MULAI MISI SEKARANG ⚡
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL KUIS INTERAKTIF CEKPOIN -->
+    <div id="quizModal" class="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md hidden items-center justify-center p-3 sm:p-5 overflow-y-auto">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-2xl w-full p-5 sm:p-7 shadow-2xl my-auto">
+            <!-- Header Modal Kuis -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-800">
+                <div class="flex items-center gap-2">
+                    <span id="quizLevelBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                        CEKPOIN 1 • TIANG PJUTS #1
+                    </span>
+                    <span id="quizProgressTag" class="px-2.5 py-1 rounded-full text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30">
+                        Soal 1 / 3
+                    </span>
+                    <span id="quizTopicTag" class="text-xs text-slate-300 font-medium hidden sm:inline">Komponen Utama</span>
+                </div>
+                <span id="quizAttemptBadge" class="text-xs text-slate-400">Percobaan: 1</span>
+            </div>
+
+            <!-- Pertanyaan -->
+            <div class="mb-5">
+                <h3 id="quizQuestionText" class="text-base sm:text-lg font-bold text-white leading-snug">
+                    Pertanyaan akan muncul di sini...
+                </h3>
+            </div>
+
+            <!-- Pilihan Jawaban A - E -->
+            <div id="quizOptionsContainer" class="space-y-2.5 mb-5">
+                <!-- Diisi secara dinamis oleh JS -->
+            </div>
+
+            <!-- Kotak Umpan Balik Interaktif (Guiding Clue atau Pembahasan Benar) -->
+            <div id="quizFeedbackBox" class="hidden rounded-2xl p-4 mb-5 border text-xs sm:text-sm leading-relaxed transition-all">
+                <div class="flex items-start gap-3">
+                    <div id="quizFeedbackIcon" class="w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5 font-bold">
+                        !
+                    </div>
+                    <div>
+                        <h4 id="quizFeedbackTitle" class="font-bold mb-1">Petunjuk Teknis</h4>
+                        <p id="quizFeedbackText" class="text-slate-200"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tombol Lanjut (Muncul setelah jawaban benar) -->
+            <div id="quizActionFooter" class="hidden flex justify-end">
+                <button id="btnContinueMaze" class="px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-tech font-bold text-sm shadow-lg shadow-emerald-500/25 transition flex items-center gap-2">
+                    <span>NYALAKAN TIANG & LANJUTKAN</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL KEMENANGAN & SERTIFIKAT -->
+    <div id="victoryModal" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-slate-900 border-2 border-amber-400/60 rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl text-center relative overflow-hidden my-auto">
+            <div class="absolute inset-0 bg-gradient-to-b from-amber-500/10 via-transparent to-emerald-500/10 pointer-events-none"></div>
+            
+            <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-slate-950 shadow-xl solar-glow">
+                <svg class="w-9 h-9" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+                </svg>
+            </div>
+
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                15 SOAL TUNTAS • SELURUH JARINGAN PJUTS MENYALA TERANG!
+            </span>
+
+            <h2 class="font-tech text-2xl sm:text-3xl font-extrabold text-amber-400 mt-3 mb-1">
+                MISI BERHASIL!
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-300 mb-4">
+                Predikat Kompetensi: <strong id="finalGradeBadge" class="text-emerald-300">Sangat Kompeten (A)</strong>
+            </p>
+
+            <!-- Kartu Sertifikat & Rekap Nilai -->
+            <div class="bg-slate-950/90 border border-amber-500/40 rounded-2xl p-4 sm:p-5 mb-4 text-left relative">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-2.5 mb-3">
+                    <div>
+                        <p class="text-[10px] uppercase tracking-wider text-slate-400">Rekap Hasil Nilai & Sertifikat Praktik</p>
+                        <p class="text-xs font-bold text-sky-400">SMKN 1 UKUI • Teknik Energi Terbarukan</p>
+                    </div>
+                    <span class="text-xs font-tech font-bold text-amber-400">PLTS-PJUTS</span>
+                </div>
+                <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+                    <div>
+                        <p class="text-xs text-slate-400">Nama Siswa:</p>
+                        <p id="certPlayerName" class="text-lg sm:text-xl font-bold text-white">Siswa SMKN 1 Ukui</p>
+                    </div>
+                    <div class="text-left sm:text-right">
+                        <p class="text-[10px] uppercase tracking-wider text-slate-400">Kelas</p>
+                        <p id="certPlayerClass" class="text-sm font-bold text-amber-300">XI TET</p>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-800/80 text-center">
+                    <div class="bg-slate-900 rounded-xl p-2 border border-amber-500/30">
+                        <p class="text-[10px] text-slate-400">Nilai Akhir</p>
+                        <p id="finalNumericGrade" class="font-tech text-base font-extrabold text-amber-400">100</p>
+                    </div>
+                    <div class="bg-slate-900 rounded-xl p-2">
+                        <p class="text-[10px] text-slate-400">Total Poin</p>
+                        <p id="finalScoreText" class="font-tech text-sm font-bold text-purple-300">1500</p>
+                    </div>
+                    <div class="bg-slate-900 rounded-xl p-2">
+                        <p class="text-[10px] text-slate-400">Akurasi Awal</p>
+                        <p id="finalAccuracyText" class="font-tech text-sm font-bold text-emerald-400">100%</p>
+                    </div>
+                    <div class="bg-slate-900 rounded-xl p-2">
+                        <p class="text-[10px] text-slate-400">Waktu Misi</p>
+                        <p id="finalTimeText" class="font-tech text-sm font-bold text-sky-400">02:15</p>
+                    </div>
+                </div>
+
+                <!-- Rincian Nilai Per Cekpoin -->
+                <div class="mt-3 pt-3 border-t border-slate-800/80">
+                    <p class="text-[11px] font-bold text-slate-300 mb-2">Rincian Perolehan Nilai Per Cekpoin (15 Soal):</p>
+                    <div id="checkpointScoreBreakdown" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                        <!-- Diisi otomatis oleh JavaScript -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tombol Download Rekap Nilai & Main Lagi -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <button id="btnDownloadTxt" class="py-3 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-tech font-bold text-xs sm:text-sm shadow-lg shadow-sky-500/20 transition flex items-center justify-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                    <span>UNDUH REKAP (.TXT)</span>
+                </button>
+                <button id="btnDownloadCsv" class="py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-tech font-bold text-xs sm:text-sm shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                    <span>UNDUH EXCEL (.CSV)</span>
+                </button>
+                <button id="btnPlayAgain" class="py-3 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-tech font-bold text-xs sm:text-sm shadow-lg transition">
+                    MAIN LAGI 🔄
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * BANK SOAL LENGKAP PJUTS SMKN 1 UKUI (4 LEVEL / 4 CEKPOIN)
+         * Dilengkapi dengan "clues" spesifik per opsi salah untuk memandu siswa
+         * menemukan konsep teknis yang benar (Guiding Interactive Quiz).
+         * ============================================================================
+         */
+        const QUESTION_BANK = {
+            1: [
+                {
+                    topic: "Level 1: Komponen Utama",
+                    question: "Bayangkan kamu sedang merakit satu tiang PJUTS dari nol. Komponen mana yang bertugas 'menangkap' sinar matahari di siang hari dan mengubahnya langsung menjadi listrik arus searah (DC)?",
+                    options: [
+                        "Solar Charge Controller (SCC)",
+                        "Modul Surya (Panel PV)",
+                        "Baterai Lithium LiFePO4",
+                        "Lampu LED Street Light",
+                        "Inverter Gelombang Sinus Murni"
+                    ],
+                    correctIndex: 1,
+                    clues: [
+                        "Petunjuk: SCC bertugas mengatur arus pengisian ke baterai, bukan komponen yang menangkap foton sinar matahari secara langsung.",
+                        "", // Jawaban benar
+                        "Petunjuk: Baterai berfungsi menyimpan energi listrik untuk malam hari, bukan mengubah cahaya matahari menjadi listrik.",
+                        "Petunjuk: Lampu LED adalah beban (load) yang mengeluarkan cahaya di malam hari, bukan penghasil listrik DC.",
+                        "Petunjuk: Inverter mengubah listrik DC menjadi AC. Pada sistem PJUTS modern, semua komponen umumnya bekerja pada arus DC."
+                    ],
+                    explanation: "Modul surya (Photovoltaic/PV) adalah komponen utama yang menyerap foton cahaya matahari dan mengubahnya menjadi listrik DC melalui efek fotovoltaik."
+                },
+                {
+                    topic: "Level 1: Komponen Utama",
+                    question: "Di dalam boks panel PJUTS, ada komponen cerdas yang sering dijuluki 'polisi lalu lintas listrik'. Tugasnya menjaga baterai agar tidak kelebihan muatan (overcharge) saat matahari terik dan tidak terkuras habis di malam hari. Apa nama komponen tersebut?",
+                    options: [
+                        "Miniature Circuit Breaker (MCB)",
+                        "Solar Charge Controller (SCC)",
+                        "Surge Protection Device (SPD)",
+                        "Sensor Gerak PIR",
+                        "Busbar Tembaga"
+                    ],
+                    correctIndex: 1,
+                    clues: [
+                        "Petunjuk: MCB berfungsi sebagai pemutus arus manual dan pengaman hubung singkat (korsleting), bukan pengatur tegangan pengisian baterai otomatis.",
+                        "",
+                        "Petunjuk: SPD (Surge Protection Device) bertugas melindungi sistem dari lonjakan tegangan petir, bukan mengatur siklus charge-discharge baterai.",
+                        "Petunjuk: Sensor gerak PIR mendeteksi pergerakan objek/kendaraan untuk fitur peredupan lampu, bukan mengatur pengisian baterai.",
+                        "Petunjuk: Busbar tembaga hanyalah batang penghantar/terminal sambungan kabel listrik."
+                    ],
+                    explanation: "SCC mengatur arus pengisian dari panel surya ke baterai serta memutus beban lampu saat tegangan baterai terlalu rendah (Low Voltage Disconnect)."
+                },
+                {
+                    topic: "Level 1: Komponen Utama",
+                    question: "Kenapa hampir semua lampu PJUTS modern menggunakan lampu jenis LED dibandingkan lampu pijar atau lampu merkuri jadul?",
+                    options: [
+                        "Karena lampu LED butuh tegangan AC 220V yang sangat besar",
+                        "Karena lampu LED lebih hemat daya namun menghasilkan cahaya sangat terang (efikasi tinggi)",
+                        "Karena lampu LED bisa menyimpan energi matahari sendiri tanpa baterai",
+                        "Karena lampu LED cepat panas sehingga mengusir serangga di tiang",
+                        "Karena harga lampu LED jauh lebih mahal sehingga proyek terlihat mewah"
+                    ],
+                    correctIndex: 1,
+                    clues: [
+                        "Petunjuk: Justru sebaliknya! Lampu LED PJUTS bekerja efisien pada tegangan rendah DC (12V/24V) tanpa butuh tegangan AC tinggi.",
+                        "",
+                        "Petunjuk: Lampu LED tidak memiliki sel penyimpanan energi; ia tetap membutuhkan baterai untuk menyala di malam hari.",
+                        "Petunjuk: Lampu LED menghasilkan panas jauh lebih sedikit dibandingkan lampu pijar karena energinya fokus diubah menjadi cahaya.",
+                        "Petunjuk: Dalam rekayasa teknik, pemilihan komponen didasarkan pada efisiensi energi dan umur pakai, bukan kemewahan harga."
+                    ],
+                    explanation: "Lampu LED memiliki rasio lumen per watt (efikasi) yang sangat tinggi dan bekerja langsung dengan arus DC, sehingga menghemat kapasitas baterai PJUTS."
+                }
+            ],
+            2: [
+                {
+                    topic: "Level 2: Instalasi & Orientasi",
+                    question: "Kamu mendapat tugas memasang PJUTS di wilayah Indonesia (sekitar garis khatulistiwa). Agar panel surya mendapat sinar matahari paling maksimal sepanjang tahun, ke arah mana panel sebaiknya dimiringkan?",
+                    options: [
+                        "Menghadap lurus ke atas (0 derajat) tanpa kemiringan sama sekali",
+                        "Menghadap ke arah Barat daya dengan sudut 60 derajat",
+                        "Menghadap ke arah Utara atau Selatan (menyesuaikan lintang lokasi) dengan sudut kemiringan sekitar 10–15 derajat",
+                        "Menghadap ke arah Timur agar hanya menangkap matahari pagi",
+                        "Menghadap ke arah jalan raya mengikuti posisi tiang listrik"
+                    ],
+                    correctIndex: 2,
+                    clues: [
+                        "Petunjuk: Sudut 0 derajat (datar total) membuat air hujan dan debu menggenang di permukaan kaca panel sehingga menghalangi cahaya.",
+                        "Petunjuk: Sudut 60 derajat terlalu curam untuk wilayah khatulistiwa seperti Indonesia (Riau), sehingga tangkapan matahari siang tidak optimal.",
+                        "",
+                        "Petunjuk: Jika menghadap Timur saja, panel akan kehilangan banyak energi saat matahari bergerak ke sisi Barat di sore hari.",
+                        "Petunjuk: Arah jalan raya bervariasi; orientasi panel surya harus mengikuti pergerakan semu matahari (Utara/Selatan khatulistiwa)."
+                    ],
+                    explanation: "Di Indonesia yang dekat khatulistiwa, sudut kemiringan 10–15 derajat menghadap Utara (jika di Selatan khatulistiwa) atau Selatan (jika di Utara khatulistiwa) memaksimalkan sinar matahari sekaligus membantu air hujan membersihkan debu."
+                },
+                {
+                    topic: "Level 2: Instalasi & Orientasi",
+                    question: "Saat survei lokasi pemasangan tiang PJUTS, kamu melihat ada pohon rindang besar tepat di sebelah timur tiang. Apa risiko paling serius jika tiang tetap dipasang di titik tersebut?",
+                    options: [
+                        "Daun pohon akan membuat tiang cepat berkarat",
+                        "Terjadi efek bayangan (shading) yang membuat produksi listrik panel surya anjlok drastis",
+                        "Lampu LED akan menyala terus di siang hari karena dikira mendung",
+                        "Baterai akan meledak karena suhu di bawah pohon terlalu dingin",
+                        "Akar pohon akan menyedot arus listrik dari grounding tiang"
+                    ],
+                    correctIndex: 1,
+                    clues: [
+                        "Petunjuk: Tiang PJUTS dilapisi galvanis anti-karat; masalah utamanya berkaitan langsung dengan cahaya matahari menuju panel.",
+                        "",
+                        "Petunjuk: Bayangan daun sebagian tidak serta-merta membuat tegangan turun hingga nol seperti malam total, melainkan menghambat arus pengisian baterai.",
+                        "Petunjuk: Suhu sejuk justru baik untuk umur baterai; bahaya utama pohon rindang adalah menghalangi sinar matahari.",
+                        "Petunjuk: Sistem grounding berfungsi mengamankan arus bocor ke tanah, tidak disedot oleh akar pohon."
+                    ],
+                    explanation: "Sebagian kecil bayangan (partial shading) pada sel surya dapat menurunkan arus seluruh rangkaian sel dalam modul secara signifikan dan memicu hot-spot."
+                },
+                {
+                    topic: "Level 2: Instalasi & Orientasi",
+                    question: "Pada sistem PJUTS generasi terbaru yang sering disebut model 'All-in-One' (Integrated), bagaimana tata letak komponen utamanya?",
+                    options: [
+                        "Baterai ditanam di dalam tanah sedalam 2 meter agar aman dari pencuri",
+                        "Panel surya, baterai, SCC, dan lampu LED menyatu dalam satu rumah lampu (armature) yang ringkas",
+                        "Satu panel surya raksasa di gardu induk menyuplai 50 tiang lampu lewat kabel bawah tanah",
+                        "Tidak menggunakan baterai sama sekali karena langsung terhubung ke jaringan PLN",
+                        "Boks baterai diletakkan di bagian paling bawah tiang sejajar dengan tanah"
+                    ],
+                    correctIndex: 1,
+                    clues: [
+                        "Petunjuk: Menanam baterai di tanah menyulitkan perawatan dan rawan kelembapan. Model All-in-One justru menyatukan semuanya di puncak tiang.",
+                        "",
+                        "Petunjuk: Konsep itu disebut PLTS Terpusat (Centralized), sedangkan PJUTS All-in-One bersifat mandiri (stand-alone) di setiap tiang.",
+                        "Petunjuk: PJUTS beroperasi mandiri (off-grid) menggunakan energi surya yang disimpan di baterai, tidak bergantung pada PLN.",
+                        "Petunjuk: Meletakkan boks di bawah tiang sejajar tanah rawan banjir dan pencurian; model All-in-One menempatkan semua di atas tiang."
+                    ],
+                    explanation: "PJUTS All-in-One menggabungkan panel surya, baterai (biasanya LiFePO4), kontroler, dan LED dalam satu unit terpadu di puncak tiang sehingga pemasangan cepat dan minim kabel luar."
+                }
+            ],
+            3: [
+                {
+                    topic: "Level 3: Detektif Sistem",
+                    question: "Ajaib! Tanpa ada petugas yang menekan sakelar, lampu PJUTS selalu otomatis menyala saat magrib tiba dan otomatis mati saat fajar menyingsing. Bagaimana cara PJUTS mengetahui waktu siang dan malam?",
+                    options: [
+                        "Menggunakan jam alarm mekanik di dalam tiang",
+                        "Menggunakan sensor cahaya (LDR) atau mendeteksi penurunan tegangan dari panel surya itu sendiri",
+                        "Dikendalikan manual lewat remote control oleh warga sekitar",
+                        "Mengandalkan sinyal satelit GPS setiap detik",
+                        "Menggunakan sensor suhu udara yang mendingin saat malam"
+                    ],
+                    correctIndex: 1,
+                    clues: [
+                        "Petunjuk: Jam mekanik tidak akurat mengikuti perubahan waktu terbit/terbenam matahari dan butuh pemutaran manual.",
+                        "",
+                        "Petunjuk: Sistem PJUTS dirancang bekerja otomatis penuh tanpa campur tangan operator manusia setiap hari.",
+                        "Petunjuk: Sinyal satelit GPS tidak diperlukan hanya untuk mendeteksi kondisi gelap atau terang di sekitar tiang.",
+                        "Petunjuk: Suhu udara bisa dingin saat hujan di siang hari; sistem butuh pendeteksi intensitas cahaya/tegangan panel."
+                    ],
+                    explanation: "Sebagian besar kontroler PJUTS mendeteksi tegangan panel surya (PV voltage sensing): saat hari gelap, tegangan panel turun mendekati nol sehingga kontroler memicu lampu menyala."
+                },
+                {
+                    topic: "Level 3: Detektif Sistem",
+                    question: "Banyak PJUTS canggih dilengkapi fitur 'Smart Dimming' atau sensor gerak (motion sensor). Apa keuntungan utama fitur ini saat jalanan sepi di tengah malam (pukul 01.00–04.00 dini hari)?",
+                    options: [
+                        "Menghemat cadangan energi baterai dengan meredupkan cahaya menjadi sekitar 30%, lalu terang 100% saat ada kendaraan melintas",
+                        "Mematikan lampu total sepanjang malam agar pengguna jalan lebih waspada",
+                        "Mengubah warna cahaya lampu dari putih menjadi merah untuk mengusir kantuk",
+                        "Mengisi ulang baterai menggunakan cahaya lampu kendaraan yang lewat",
+                        "Mempercepat putaran kipas pendingin di dalam boks baterai"
+                    ],
+                    correctIndex: 0,
+                    clues: [
+                        "",
+                        "Petunjuk: Mematikan lampu total justru membahayakan keamanan lalu lintas; Smart Dimming hanya menurunkan tingkat kecerahan (redup).",
+                        "Petunjuk: Lampu PJU standar tetap mempertahankan cahaya putih/warm white untuk visibilitas jalan, bukan berubah merah.",
+                        "Petunjuk: Intensitas lampu kendaraan terlalu kecil dan singkat untuk mengisi ulang baterai berkapasitas besar.",
+                        "Petunjuk: PJUTS menggunakan pendinginan pasif (heatsink aluminium), bukan kipas pendingin aktif yang boros daya."
+                    ],
+                    explanation: "Fitur dimming cerdas menjaga daya tahan (autonomy days) baterai agar tetap mampu menyalakan lampu meski cuaca mendung beberapa hari berturut-turut."
+                },
+                {
+                    topic: "Level 3: Detektif Sistem",
+                    question: "Jika kamu diminta memilih jenis baterai terbaik untuk proyek PJUTS masa kini agar awet hingga 5–8 tahun dan tahan suhu panas di atas tiang, baterai mana yang paling direkomendasikan?",
+                    options: [
+                        "Baterai Aki Basah mobil biasa",
+                        "Baterai Kering Alkaline AA",
+                        "Baterai Lithium Iron Phosphate (LiFePO4)",
+                        "Baterai Nikel-Kadmium (NiCd) bekas",
+                        "Baterai VRLA Gel generasi lama yang sangat berat"
+                    ],
+                    correctIndex: 2,
+                    clues: [
+                        "Petunjuk: Aki basah membutuhkan perawatan air aki rutin dan cepat rusak jika sering dikuras (deep cycle) setiap malam.",
+                        "Petunjuk: Baterai Alkaline AA bersifat sekali pakai (non-rechargeable) dan kapasitasnya sangat kecil.",
+                        "",
+                        "Petunjuk: Baterai NiCd bekas memiliki efek memori dan mengandung logam berat kadmium yang beracun.",
+                        "Petunjuk: Baterai VRLA Gel umumnya hanya bertahan 2–3 tahun dan sangat berat jika dipasang di atas tiang."
+                    ],
+                    explanation: "Baterai LiFePO4 memiliki siklus pengisian (cycle life) tinggi (2.000–4.000 siklus), Depth of Discharge (DoD) hingga 80–90%, bobot ringan, dan stabilitas termal sangat baik."
+                },
+                {
+                    topic: "Level 3: Detektif Sistem",
+                    question: "Dalam spesifikasi teknis SCC pada PJUTS, kamu sering melihat istilah MPPT dan PWM. Mengapa SCC tipe MPPT lebih unggul saat cuaca berawan atau mendung?",
+                    options: [
+                        "Karena MPPT punya layar sentuh berwarna",
+                        "Karena MPPT mampu melacak titik daya maksimum panel surya dan mengonversi kelebihan tegangan menjadi arus pengisian ekstra",
+                        "Karena MPPT bisa mengubah air hujan menjadi listrik tambahan",
+                        "Karena MPPT tidak membutuhkan kabel penghubung ke baterai",
+                        "Karena MPPT harganya paling murah di pasaran"
+                    ],
+                    correctIndex: 1,
+                    clues: [
+                        "Petunjuk: Tampilan layar bukan faktor teknis yang meningkatkan efisiensi konversi energi saat cuaca mendung.",
+                        "",
+                        "Petunjuk: MPPT adalah rangkaian elektronika daya (DC-DC converter), bukan pembangkit mikrohidro air hujan.",
+                        "Petunjuk: Semua jenis SCC tetap membutuhkan kabel penghubung yang sesuai standar ke panel surya dan baterai.",
+                        "Petunjuk: Teknologi MPPT justru lebih mahal dibanding PWM karena algoritma pelacakan dayanya lebih canggih."
+                    ],
+                    explanation: "MPPT (Maximum Power Point Tracking) menyesuaikan impedansi sehingga panel surya selalu bekerja pada titik daya puncaknya, meningkatkan efisiensi pengisian 15–30% dibanding PWM."
+                }
+            ],
+            4: [
+                {
+                    topic: "Level 4: Hitungan & Troubleshooting",
+                    question: "Sebuah PJUTS memakai lampu LED berdaya 40 Watt dan menyala penuh selama 12 jam setiap malam. Berapa total energi listrik yang dibutuhkan lampu tersebut dalam satu malam?",
+                    options: [
+                        "52 Watt-hour (Wh)",
+                        "240 Watt-hour (Wh)",
+                        "480 Watt-hour (Wh)",
+                        "600 Watt-hour (Wh)",
+                        "1.200 Watt-hour (Wh)"
+                    ],
+                    correctIndex: 2,
+                    clues: [
+                        "Petunjuk: Jangan dijumlahkan (40 + 12)! Rumus energi listrik adalah Daya (Watt) dikalikan Waktu (Jam).",
+                        "Petunjuk: 240 Wh adalah hasil jika lampu menyala selama 6 jam (40 W × 6 jam). Coba kalikan dengan 12 jam!",
+                        "",
+                        "Petunjuk: Hitung kembali perkalian 40 × 12. 40 × 10 = 400, lalu ditambah 40 × 2 = 80.",
+                        "Petunjuk: 1.200 Wh adalah hasil jika daya lampunya 100 Watt selama 12 jam. Daya lampu di soal adalah 40 Watt."
+                    ],
+                    explanation: "Energi (Wh) = Daya (Watt) × Waktu (Jam) = 40 W × 12 jam = 480 Wh."
+                },
+                {
+                    topic: "Level 4: Hitungan & Troubleshooting",
+                    question: "Sebuah PJUTS baru dipasang kemarin siang. Saat malam tiba, lampu menyala sangat terang, tetapi baru pukul 22.00 malam lampu sudah padam total padahal baterai baru. Apa kemungkinan penyebab paling masuk akal?",
+                    options: [
+                        "Tiang lampu kurang tinggi sehingga cahaya menyebar ke samping",
+                        "Baterai belum terisi penuh saat pemasangan atau panel surya tertutup debu tebal/plastik pelindung",
+                        "Lampu LED kelebihan daya sehingga meleleh",
+                        "Kabel grounding terlalu panjang ke dalam tanah",
+                        "Jenis tiang oktagonal tidak cocok dengan modul surya monokristalin"
+                    ],
+                    correctIndex: 1,
+                    clues: [
+                        "Petunjuk: Ketinggian tiang memengaruhi luas area pencahayaan di jalan, bukan durasi habisnya daya baterai.",
+                        "",
+                        "Petunjuk: Jika lampu LED meleleh karena kelebihan daya, lampu akan langsung mati seketika saat dinyalakan, bukan bertahan beberapa jam.",
+                        "Petunjuk: Kabel grounding yang tertanam baik di tanah justru meningkatkan keamanan sistem dari petir.",
+                        "Petunjuk: Bentuk tiang (oktagonal maupun bulat) tidak memengaruhi kinerja elektrikal modul surya."
+                    ],
+                    explanation: "Lampu menyala normal di awal lalu cepat mati menandakan kapasitas energi yang tersimpan di baterai belum cukup (baterai belum di-charge penuh sebelum instalasi atau pengisian terhambat)."
+                },
+                {
+                    topic: "Level 4: Hitungan & Troubleshooting",
+                    question: "Untuk menjaga agar PJUTS di pinggir jalan raya tetap awet dan cahayanya tidak meredup setelah 6 bulan beroperasi, kegiatan perawatan rutin (maintenance) paling sederhana namun wajib dilakukan adalah...",
+                    options: [
+                        "Mengecat ulang permukaan kaca panel surya dengan cat bening",
+                        "Mengganti lampu LED setiap 3 bulan sekali",
+                        "Membersihkan permukaan kaca modul surya dari debu, kotoran burung, dan dedaunan kering",
+                        "Menguras cairan elektrolit baterai LiFePO4 setiap minggu",
+                        "Memutar arah panel surya setiap pagi dan sore secara manual"
+                    ],
+                    correctIndex: 2,
+                    clues: [
+                        "Petunjuk: Mengecat permukaan kaca panel surya justru akan memantulkan dan menghalangi sinar matahari masuk ke sel surya!",
+                        "Petunjuk: Umur pakai lampu LED berkualitas bisa mencapai 30.000–50.000 jam (lebih dari 5 tahun), tidak perlu diganti tiap 3 bulan.",
+                        "",
+                        "Petunjuk: Baterai LiFePO4 adalah baterai kering/sealed lithium yang bebas perawatan cairan elektrolit.",
+                        "Petunjuk: Panel PJUTS dipasang statis dengan sudut optimal; tidak dirancang untuk diputar manual setiap hari."
+                    ],
+                    explanation: "Penumpukan debu dan kotoran burung (soiling) di pinggir jalan raya bisa mengurangi daya serap sinar matahari hingga 15–25%."
+                },
+                {
+                    topic: "Level 4: Hitungan & Troubleshooting",
+                    question: "Saat merakit kabel dari modul surya menuju SCC di boks panel, siswa tidak sengaja memasang kabel kutub positif (+) dan negatif (-) secara terbalik (reverse polarity). Komponen pengaman apa yang melindungi rangkaian agar tidak langsung terbakar?",
+                    options: [
+                        "Sekring (Fuse) / MCB DC dan fitur proteksi polaritas terbalik pada SCC",
+                        "Tiang galvanis hot-dip",
+                        "Kaca tempered pada lampu LED",
+                        "Baut angkur fondasi tiang",
+                        "Bracket penyangga modul surya"
+                    ],
+                    correctIndex: 0,
+                    clues: [
+                        "",
+                        "Petunjuk: Tiang galvanis adalah struktur mekanis penopang beban angin, bukan komponen proteksi rangkaian elektronik.",
+                        "Petunjuk: Kaca tempered melindungi chip LED dari benturan fisik dan hujan, bukan dari kesalahan pemasangan polaritas kabel DC.",
+                        "Petunjuk: Baut angkur berfungsi mengikat baseplate tiang ke fondasi beton.",
+                        "Petunjuk: Bracket penyangga bertugas menahan posisi kemiringan panel surya di puncak tiang."
+                    ],
+                    explanation: "Fuse/MCB DC akan memutus arus berlebih akibat hubungan pendek/polaritas terbalik, dan SCC modern dilengkapi sirkuit proteksi reverse polarity."
+                },
+                {
+                    topic: "Level 4: Hitungan & Troubleshooting",
+                    question: "Jika kamu diminta memilih antara panel surya jenis Monocrystalline dan Polycrystalline untuk proyek PJUTS dengan ukuran rumah lampu yang terbatas/sempit, mana yang sebaiknya dipilih?",
+                    options: [
+                        "Polycrystalline, karena warnanya biru cerah sehingga lebih estetik",
+                        "Monocrystalline, karena efisiensinya lebih tinggi sehingga ukuran fisiknya lebih ringkas untuk daya (Wp) yang sama",
+                        "Polycrystalline, karena tidak membutuhkan sinar matahari untuk menghasilkan listrik",
+                        "Keduanya tidak bisa dipakai untuk sistem 12V atau 24V",
+                        "Monocrystalline, karena terbuat dari plastik daur ulang yang ringan"
+                    ],
+                    correctIndex: 1,
+                    clues: [
+                        "Petunjuk: Pemilihan panel untuk ruang sempit harus mempertimbangkan efisiensi konversi per luas area, bukan sekadar warna biru.",
+                        "",
+                        "Petunjuk: Semua jenis panel surya fotovoltaik tetap membutuhkan radiasi cahaya matahari untuk menghasilkan listrik.",
+                        "Petunjuk: Baik Monocrystalline maupun Polycrystalline sangat umum digunakan untuk sistem tegangan 12V maupun 24V.",
+                        "Petunjuk: Panel Monocrystalline terbuat dari irisan kristal silikon murni tunggal (single-crystal silicon), bukan plastik daur ulang."
+                    ],
+                    explanation: "Panel Monocrystalline memiliki efisiensi konversi lebih tinggi (umumnya 19–22%), sehingga menghasilkan daya Watt-peak (Wp) lebih besar pada luas penampang yang lebih kecil—sangat ideal untuk PJUTS."
+                }
+            ]
+        };
+
+        /**
+         * ============================================================================
+         * AUDIO SYNTHESIZER (TONE.JS) - EFEK SUARA GAME TANPA URL EKSTERNAL
+         * ============================================================================
+         */
+        let soundEnabled = true;
+        let synth = null;
+
+        function initAudio() {
+            if (!synth && typeof Tone !== 'undefined') {
+                synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                synth.volume.value = -8;
+            }
+        }
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                const now = Tone.now();
+                if (type === 'step') {
+                    synth.triggerAttackRelease("C3", "32n", now);
+                } else if (type === 'bump') {
+                    synth.triggerAttackRelease("G2", "16n", now);
+                } else if (type === 'checkpoint') {
+                    synth.triggerAttackRelease(["E4", "G4", "B4"], "8n", now);
+                } else if (type === 'wrong') {
+                    synth.triggerAttackRelease(["Eb3", "D3"], "8n", now);
+                } else if (type === 'correct') {
+                    synth.triggerAttackRelease("C5", "16n", now);
+                    synth.triggerAttackRelease("E5", "16n", now + 0.1);
+                    synth.triggerAttackRelease("G5", "8n", now + 0.2);
+                    synth.triggerAttackRelease("C6", "4n", now + 0.32);
+                } else if (type === 'victory') {
+                    const notes = ["C5", "E5", "G5", "C6", "G5", "C6"];
+                    notes.forEach((n, i) => {
+                        synth.triggerAttackRelease(n, "8n", now + i * 0.14);
+                    });
+                }
+            } catch (e) {
+                // Abaikan jika browser memblokir audio sebelum interaksi penuh
+            }
+        }
+
+        /**
+         * ============================================================================
+         * PETA LABIRIN & STATE PERMAINAN
+         * Kode Sel:
+         * 0 = Jalan Aspal Gelap
+         * 1 = Dinding / Blok Bangunan Kota
+         * 2 = Cekpoin 1 (Tiang PJUTS #1)
+         * 3 = Gerbang 1 (Terbuka setelah Cekpoin 1 menyala)
+         * 4 = Cekpoin 2 (Tiang PJUTS #2)
+         * 5 = Gerbang 2 (Terbuka setelah Cekpoin 2 menyala)
+         * 6 = Cekpoin 3 (Tiang PJUTS #3)
+         * 7 = Gerbang 3 (Terbuka setelah Cekpoin 3 menyala)
+         * 8 = Cekpoin 4 (Tiang PJUTS #4)
+         * 9 = Gerbang 4 / Gardu Utama (Finis - Terbuka setelah Cekpoin 4 menyala)
+         * ============================================================================
+         */
+        const MAZE_TEMPLATE = [
+            [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+            [1,0,0,0,1,0,0,0,0,0,1,0,0,0,1],
+            [1,0,1,0,1,0,1,1,1,0,1,0,1,0,1],
+            [1,0,1,0,0,0,1,2,0,0,0,0,1,0,1],
+            [1,0,1,1,1,1,1,3,1,1,1,1,1,0,1],
+            [1,0,0,0,0,0,0,0,1,0,0,0,0,0,1],
+            [1,1,1,1,1,0,1,1,1,0,1,1,1,0,1],
+            [1,4,0,0,0,0,1,0,0,0,1,6,0,0,1],
+            [1,5,1,1,1,1,1,0,1,1,1,7,1,1,1],
+            [1,0,0,0,1,0,0,0,1,0,0,0,0,0,1],
+            [1,0,1,0,1,0,1,1,1,0,1,1,1,0,1],
+            [1,0,1,0,0,0,0,0,0,0,1,8,0,0,1],
+            [1,0,1,1,1,1,1,1,1,0,1,1,1,0,1],
+            [1,0,0,0,0,0,0,0,0,0,0,0,0,9,1],
+            [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+        ];
+
+        const gameState = {
+            grid: [],
+            rows: 15,
+            cols: 15,
+            player: { r: 1, c: 1 },
+            checkpointsCompleted: 0, // 0 sampai 4
+            litPoles: [], // Menyimpan koordinat {r, c, id} tiang PJUTS yang sudah menyala
+            score: 0,
+            secondsElapsed: 0,
+            timerInterval: null,
+            isPlaying: false,
+            isQuizOpen: false,
+            radarActiveUntil: 0,
+            totalAttempts: 0,
+            totalQuestionsSolved: 0,
+            firstTryCorrectCount: 0,
+            questionLogs: [], // Menyimpan riwayat jawaban per soal untuk rekap nilai
+            activeQuestions: {}, // Seluruh 15 soal terbagi ke level 1..4
+            currentQuizLevel: null,
+            currentQuestionIndexInLevel: 0,
+            currentQuizAttempts: 0,
+            playerName: "Siswa SMKN 1 Ukui",
+            playerClass: "XI TET"
+        };
+
+        // Elemen DOM Utama
+        const canvas = document.getElementById('mazeCanvas');
+        const ctx = canvas.getContext('2d');
+        const canvasContainer = document.getElementById('canvasContainer');
+
+        /**
+         * Memuat seluruh 15 soal dari QUESTION_BANK ke dalam 4 Cekpoin
+         * (Level 1: 3 soal, Level 2: 3 soal, Level 3: 4 soal, Level 4: 5 soal)
+         */
+        function prepareSessionQuestions() {
+            for (let lvl = 1; lvl <= 4; lvl++) {
+                gameState.activeQuestions[lvl] = [...QUESTION_BANK[lvl]];
+            }
+        }
+
+        /**
+         * Inisialisasi / Reset State Permainan
+         */
+        function resetGame() {
+            gameState.grid = MAZE_TEMPLATE.map(row => [...row]);
+            gameState.player = { r: 1, c: 1 };
+            gameState.checkpointsCompleted = 0;
+            gameState.litPoles = [];
+            gameState.score = 0;
+            gameState.secondsElapsed = 0;
+            gameState.isPlaying = true;
+            gameState.isQuizOpen = false;
+            gameState.radarActiveUntil = 0;
+            gameState.totalAttempts = 0;
+            gameState.totalQuestionsSolved = 0;
+            gameState.firstTryCorrectCount = 0;
+            gameState.questionLogs = [];
+
+            prepareSessionQuestions();
+            updateHUD();
+            updateSidebarUI();
+
+            if (gameState.timerInterval) clearInterval(gameState.timerInterval);
+            gameState.timerInterval = setInterval(() => {
+                if (gameState.isPlaying && !gameState.isQuizOpen) {
+                    gameState.secondsElapsed++;
+                    updateTimerDisplay();
+                }
+            }, 1000);
+
+            resizeCanvas();
+        }
+
+        /**
+         * Mengatur ukuran Canvas secara responsif sesuai kontainer
+         */
+        function resizeCanvas() {
+            const rect = canvasContainer.getBoundingClientRect();
+            const size = Math.floor(Math.min(rect.width, rect.height));
+            canvas.width = size;
+            canvas.height = size;
+            drawMaze();
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        /**
+         * Menampilkan Toast Notifikasi Singkat di Atas Canvas
+         */
+        let toastTimeout = null;
+        function showToast(msg) {
+            const toast = document.getElementById('gameToast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0');
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 2600);
+        }
+
+        /**
+         * Update Tampilan HUD Atas
+         */
+        function updateHUD() {
+            document.getElementById('hudCheckpoint').textContent = `${gameState.checkpointsCompleted}/4`;
+            document.getElementById('hudQuestions').textContent = `${gameState.totalQuestionsSolved}/15`;
+            document.getElementById('hudScore').textContent = `${gameState.score} Poin`;
+            document.getElementById('sidebarStudentName').textContent = gameState.playerName;
+            document.getElementById('sidebarStudentClass').textContent = gameState.playerClass;
+            updateTimerDisplay();
+        }
+
+        function updateTimerDisplay() {
+            const mins = String(Math.floor(gameState.secondsElapsed / 60)).padStart(2, '0');
+            const secs = String(gameState.secondsElapsed % 60).padStart(2, '0');
+            document.getElementById('hudTimer').textContent = `${mins}:${secs}`;
+        }
+
+        /**
+         * Membuka Modal Kuis Interaktif untuk Cekpoin Tertentu (Menampilkan semua soal di level tersebut berurutan)
+         */
+        function openQuizModal(level) {
+            gameState.isQuizOpen = true;
+            gameState.currentQuizLevel = level;
+            gameState.currentQuestionIndexInLevel = 0;
+            renderCurrentLevelQuestion();
+
+            const modal = document.getElementById('quizModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        /**
+         * Merender soal aktif di dalam Cekpoin saat ini
+         */
+        function renderCurrentLevelQuestion() {
+            const level = gameState.currentQuizLevel;
+            const qIndex = gameState.currentQuestionIndexInLevel;
+            const levelQuestions = gameState.activeQuestions[level];
+            const qData = levelQuestions[qIndex];
+            const letters = ['A', 'B', 'C', 'D', 'E'];
+
+            gameState.currentQuizAttempts = 0;
+
+            document.getElementById('quizLevelBadge').textContent = `CEKPOIN ${level} • TIANG PJUTS #${level}`;
+            document.getElementById('quizProgressTag').textContent = `Soal ${qIndex + 1} / ${levelQuestions.length}`;
+            document.getElementById('quizTopicTag').textContent = qData.topic;
+            document.getElementById('quizAttemptBadge').textContent = `Percobaan: 1`;
+            document.getElementById('quizQuestionText').textContent = qData.question;
+
+            const feedbackBox = document.getElementById('quizFeedbackBox');
+            feedbackBox.classList.add('hidden');
+            document.getElementById('quizActionFooter').classList.add('hidden');
+
+            const container = document.getElementById('quizOptionsContainer');
+            container.innerHTML = '';
+
+            qData.options.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.dataset.index = idx;
+                btn.className = "w-full text-left p-3.5 rounded-2xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 hover:border-amber-400/60 text-slate-200 text-xs sm:text-sm transition flex items-start gap-3 group";
+                btn.innerHTML = `
+                    <span class="w-7 h-7 rounded-lg bg-slate-900 border border-slate-700 group-hover:border-amber-400 group-hover:text-amber-300 font-tech font-bold flex items-center justify-center shrink-0 text-xs transition">
+                        ${letters[idx]}
+                    </span>
+                    <span class="pt-0.5 leading-snug">${optText}</span>
+                `;
+                btn.addEventListener('click', () => handleAnswerSelect(idx, btn));
+                container.appendChild(btn);
+            });
+        }
+
+        /**
+         * Menangani Pemilihan Jawaban Siswa (Guiding Feedback jika salah)
+         */
+        function handleAnswerSelect(selectedIdx, btnElement) {
+            const level = gameState.currentQuizLevel;
+            const qIndex = gameState.currentQuestionIndexInLevel;
+            const levelQuestions = gameState.activeQuestions[level];
+            const qData = levelQuestions[qIndex];
+            const feedbackBox = document.getElementById('quizFeedbackBox');
+            const feedbackIcon = document.getElementById('quizFeedbackIcon');
+            const feedbackTitle = document.getElementById('quizFeedbackTitle');
+            const feedbackText = document.getElementById('quizFeedbackText');
+            const letters = ['A', 'B', 'C', 'D', 'E'];
+
+            gameState.currentQuizAttempts++;
+            gameState.totalAttempts++;
+            document.getElementById('quizAttemptBadge').textContent = `Percobaan: ${gameState.currentQuizAttempts}`;
+
+            if (selectedIdx === qData.correctIndex) {
+                // JAWABAN BENAR
+                playSound('correct');
+                gameState.totalQuestionsSolved++;
+
+                const isFirstTry = gameState.currentQuizAttempts === 1;
+                if (isFirstTry) {
+                    gameState.firstTryCorrectCount++;
+                }
+
+                // Maksimal 100 poin per soal (15 soal = 1500 poin maksimal)
+                const earnedPoints = Math.max(40, 100 - (gameState.currentQuizAttempts - 1) * 20);
+                gameState.score += earnedPoints;
+
+                // Catat log hasil soal untuk rekap download
+                gameState.questionLogs.push({
+                    no: gameState.totalQuestionsSolved,
+                    checkpoint: level,
+                    topic: qData.topic,
+                    question: qData.question,
+                    correctAnswer: `${letters[qData.correctIndex]}. ${qData.options[qData.correctIndex]}`,
+                    attempts: gameState.currentQuizAttempts,
+                    points: earnedPoints,
+                    status: isFirstTry ? "Langsung Tepat" : `Tepat (${gameState.currentQuizAttempts}x coba)`
+                });
+
+                updateHUD();
+
+                // Nonaktifkan semua tombol opsi & tandai yang benar
+                const allBtns = document.querySelectorAll('#quizOptionsContainer button');
+                allBtns.forEach((b, i) => {
+                    b.disabled = true;
+                    if (i === qData.correctIndex) {
+                        b.className = "w-full text-left p-3.5 rounded-2xl bg-emerald-500/20 border-2 border-emerald-400 text-emerald-100 text-xs sm:text-sm flex items-start gap-3";
+                        b.querySelector('span:first-child').className = "w-7 h-7 rounded-lg bg-emerald-400 text-slate-950 font-tech font-bold flex items-center justify-center shrink-0 text-xs";
+                    } else {
+                        b.classList.add('opacity-45');
+                    }
+                });
+
+                feedbackBox.className = "rounded-2xl p-4 mb-5 border border-emerald-500/40 bg-emerald-950/50 text-xs sm:text-sm leading-relaxed";
+                feedbackIcon.className = "w-7 h-7 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shrink-0 mt-0.5 font-bold";
+                feedbackIcon.textContent = "✓";
+                feedbackTitle.className = "font-bold mb-1 text-emerald-300";
+                feedbackTitle.textContent = `Tepat Sekali! (+${earnedPoints} Poin)`;
+                feedbackText.textContent = qData.explanation;
+                feedbackBox.classList.remove('hidden');
+
+                // Sesuaikan label tombol lanjut (Soal berikutnya di cekpoin ini ATAU nyalakan tiang)
+                const isLastInCheckpoint = qIndex === levelQuestions.length - 1;
+                const btnContinueSpan = document.querySelector('#btnContinueMaze span');
+                btnContinueSpan.textContent = isLastInCheckpoint
+                    ? `NYALAKAN TIANG #${level} & LANJUTKAN`
+                    : `SOAL BERIKUTNYA (${qIndex + 2}/${levelQuestions.length})`;
+
+                document.getElementById('quizActionFooter').classList.remove('hidden');
+            } else {
+                // JAWABAN SALAH -> BERIKAN PETUNJUK TEKNIS PEMANDU
+                playSound('wrong');
+                btnElement.disabled = true;
+                btnElement.className = "w-full text-left p-3.5 rounded-2xl bg-rose-950/40 border border-rose-500/40 text-rose-300/70 text-xs sm:text-sm flex items-start gap-3 opacity-75 cursor-not-allowed";
+                btnElement.querySelector('span:first-child').className = "w-7 h-7 rounded-lg bg-rose-500/30 border border-rose-500/50 text-rose-300 font-tech font-bold flex items-center justify-center shrink-0 text-xs";
+
+                feedbackBox.className = "rounded-2xl p-4 mb-5 border border-amber-500/40 bg-amber-950/40 text-xs sm:text-sm leading-relaxed";
+                feedbackIcon.className = "w-7 h-7 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center shrink-0 mt-0.5 font-bold";
+                feedbackIcon.textContent = "!";
+                feedbackTitle.className = "font-bold mb-1 text-amber-300";
+                feedbackTitle.textContent = "Kurang Tepat — Analisis Petunjuk Teknis Berikut:";
+                feedbackText.textContent = qData.clues[selectedIdx] || "Perhatikan kembali prinsip kerja komponen PJUTS pada soal di atas, lalu pilih jawaban yang paling sesuai.";
+                feedbackBox.classList.remove('hidden');
+            }
+        }
+
+        /**
+         * Lanjut ke soal berikutnya dalam cekpoin atau tutup modal & nyalakan tiang PJUTS
+         */
+        document.getElementById('btnContinueMaze').addEventListener('click', () => {
+            const level = gameState.currentQuizLevel;
+            const levelQuestions = gameState.activeQuestions[level];
+
+            // Jika masih ada soal tersisa di cekpoin ini, tampilkan soal berikutnya
+            if (gameState.currentQuestionIndexInLevel < levelQuestions.length - 1) {
+                gameState.currentQuestionIndexInLevel++;
+                playSound('checkpoint');
+                renderCurrentLevelQuestion();
+                return;
+            }
+
+            // Semua soal di cekpoin ini selesai -> nyalakan tiang PJUTS
+            gameState.checkpointsCompleted = level;
+
+            // Simpan posisi tiang PJUTS yang baru dinyalakan & ubah selnya jadi jalan biasa (0)
+            gameState.litPoles.push({
+                r: gameState.player.r,
+                c: gameState.player.c,
+                id: level
+            });
+            gameState.grid[gameState.player.r][gameState.player.c] = 0;
+
+            // Buka gerbang terkait (3 untuk CP1, 5 untuk CP2, 7 untuk CP3)
+            const gateCode = level === 1 ? 3 : level === 2 ? 5 : level === 3 ? 7 : null;
+            if (gateCode !== null) {
+                for (let r = 0; r < gameState.rows; r++) {
+                    for (let c = 0; c < gameState.cols; c++) {
+                        if (gameState.grid[r][c] === gateCode) {
+                            gameState.grid[r][c] = 0;
+                        }
+                    }
+                }
+            }
+
+            const modal = document.getElementById('quizModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            gameState.isQuizOpen = false;
+
+            updateHUD();
+            updateSidebarUI();
+            drawMaze();
+
+            if (level < 4) {
+                showToast(`Tiang PJUTS #${level} menyala! Gerbang #${level} telah terbuka.`);
+            } else {
+                showToast("Ke-4 Tiang PJUTS menyala terang! Menuju Gardu Utama (★)!");
+            }
+        });
+
+        /**
+         * Menghitung Ringkasan Nilai Akhir (Skala 0 - 100) & Rincian Per Cekpoin
+         */
+        function calculateFinalSummary() {
+            const maxScore = 1500; // 15 soal x 100 poin
+            const numericGrade = Math.min(100, Math.round((gameState.score / maxScore) * 100));
+            const accuracy = gameState.totalAttempts > 0
+                ? Math.round((gameState.totalQuestionsSolved / gameState.totalAttempts) * 100)
+                : 100;
+
+            let gradeLabel = "Perlu Pendampingan (D)";
+            if (numericGrade >= 90) gradeLabel = "Sangat Kompeten (A)";
+            else if (numericGrade >= 80) gradeLabel = "Kompeten (B)";
+            else if (numericGrade >= 70) gradeLabel = "Cukup Kompeten (C)";
+
+            const cpBreakdown = [1, 2, 3, 4].map(cp => {
+                const logs = gameState.questionLogs.filter(l => l.checkpoint === cp);
+                const cpPoints = logs.reduce((acc, item) => acc + item.points, 0);
+                const cpMax = QUESTION_BANK[cp].length * 100;
+                const cpGrade = Math.round((cpPoints / cpMax) * 100);
+                return {
+                    cp,
+                    title: QUESTION_BANK[cp][0].topic,
+                    count: QUESTION_BANK[cp].length,
+                    points: cpPoints,
+                    maxPoints: cpMax,
+                    grade: cpGrade
+                };
+            });
+
+            return {
+                numericGrade,
+                gradeLabel,
+                accuracy,
+                timeFormatted: document.getElementById('hudTimer').textContent,
+                cpBreakdown
+            };
+        }
+
+        /**
+         * Layar Kemenangan & Rekap Nilai Setelah Mencapai Gardu Utama
+         */
+        function triggerVictory() {
+            gameState.isPlaying = false;
+            clearInterval(gameState.timerInterval);
+            playSound('victory');
+            updateHUD();
+
+            const summary = calculateFinalSummary();
+
+            document.getElementById('certPlayerName').textContent = gameState.playerName;
+            document.getElementById('certPlayerClass').textContent = gameState.playerClass;
+            document.getElementById('finalGradeBadge').textContent = summary.gradeLabel;
+            document.getElementById('finalNumericGrade').textContent = `${summary.numericGrade} / 100`;
+            document.getElementById('finalScoreText').textContent = `${gameState.score} / 1500`;
+            document.getElementById('finalAccuracyText').textContent = `${summary.accuracy}%`;
+            document.getElementById('finalTimeText').textContent = summary.timeFormatted;
+
+            const breakdownEl = document.getElementById('checkpointScoreBreakdown');
+            breakdownEl.innerHTML = summary.cpBreakdown.map(item => `
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="font-bold text-amber-300 truncate">Cekpoin ${item.cp} (${item.count} Soal)</p>
+                        <p class="text-[10px] text-slate-400 truncate">${item.title}</p>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <p class="font-tech font-bold text-emerald-400">Nilai: ${item.grade}</p>
+                        <p class="text-[10px] text-slate-400">${item.points}/${item.maxPoints} poin</p>
+                    </div>
+                </div>
+            `).join('');
+
+            const vModal = document.getElementById('victoryModal');
+            vModal.classList.remove('hidden');
+            vModal.classList.add('flex');
+        }
+
+        /**
+         * Helper untuk mengunduh file teks/CSV ke perangkat siswa
+         */
+        function triggerFileDownload(filename, content, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        /**
+         * Unduh Rekap Hasil Nilai Format Laporan Teks (.TXT)
+         */
+        document.getElementById('btnDownloadTxt').addEventListener('click', () => {
+            const summary = calculateFinalSummary();
+            const nowStr = new Date().toLocaleString('id-ID');
+            const safeName = gameState.playerName.replace(/[^a-zA-Z0-9_-]/g, '_');
+
+            let lines = [
+                "====================================================================",
+                "REKAP HASIL NILAI GAME EDUKASI LABIRIN: MISI TERANG BERSAMA PJUTS",
+                "SMKN 1 UKUI - PROGRAM STUDI TEKNIK ENERGI TERBARUKAN (PLTS)",
+                "====================================================================",
+                `Tanggal & Waktu : ${nowStr}`,
+                `Nama Siswa      : ${gameState.playerName}`,
+                `Kelas           : ${gameState.playerClass}`,
+                `Waktu Pengerjaan: ${summary.timeFormatted}`,
+                "--------------------------------------------------------------------",
+                "RINGKASAN NILAI AKHIR",
+                "--------------------------------------------------------------------",
+                `Nilai Akhir (Skala 100) : ${summary.numericGrade}`,
+                `Predikat Kompetensi     : ${summary.gradeLabel}`,
+                `Total Poin Diperoleh    : ${gameState.score} / 1500 Poin`,
+                `Soal Langsung Tepat     : ${gameState.firstTryCorrectCount} dari 15 Soal`,
+                `Akurasi Jawaban         : ${summary.accuracy}%`,
+                "",
+                "--------------------------------------------------------------------",
+                "RINCIAN NILAI PER CEKPOIN",
+                "--------------------------------------------------------------------"
+            ];
+
+            summary.cpBreakdown.forEach(item => {
+                lines.push(`Cekpoin ${item.cp} - ${item.title} (${item.count} Soal): Nilai ${item.grade} (${item.points}/${item.maxPoints} poin)`);
+            });
+
+            lines.push("");
+            lines.push("--------------------------------------------------------------------");
+            lines.push("DETAIL HASIL JAWABAN PER SOAL (1 - 15)");
+            lines.push("--------------------------------------------------------------------");
+
+            gameState.questionLogs.forEach(log => {
+                lines.push(`[Soal #${log.no} | Cekpoin ${log.checkpoint}] ${log.question}`);
+                lines.push(`   Jawaban Benar : ${log.correctAnswer}`);
+                lines.push(`   Status Jawab  : ${log.status} | Poin: ${log.points}/100`);
+                lines.push("");
+            });
+
+            lines.push("====================================================================");
+            triggerFileDownload(`Rekap_Nilai_PJUTS_${safeName}.txt`, lines.join("\n"), "text/plain;charset=utf-8");
+        });
+
+        /**
+         * Unduh Rekap Hasil Nilai Format Tabel Excel (.CSV)
+         */
+        document.getElementById('btnDownloadCsv').addEventListener('click', () => {
+            const summary = calculateFinalSummary();
+            const nowStr = new Date().toLocaleString('id-ID');
+            const safeName = gameState.playerName.replace(/[^a-zA-Z0-9_-]/g, '_');
+
+            const esc = (val) => `"${String(val).replace(/"/g, '""')}"`;
+
+            let csvRows = [
+                ["REKAP HASIL NILAI GAME EDUKASI PJUTS - SMKN 1 UKUI"],
+                ["Nama Siswa", gameState.playerName],
+                ["Kelas", gameState.playerClass],
+                ["Tanggal", nowStr],
+                ["Waktu Pengerjaan", summary.timeFormatted],
+                ["Nilai Akhir (0-100)", summary.numericGrade],
+                ["Predikat", summary.gradeLabel],
+                ["Total Poin", `${gameState.score} / 1500`],
+                ["Akurasi", `${summary.accuracy}%`],
+                [],
+                ["No Soal", "Cekpoin", "Materi", "Pertanyaan", "Kunci Jawaban Benar", "Jumlah Percobaan", "Status", "Poin"]
+            ];
+
+            gameState.questionLogs.forEach(log => {
+                csvRows.push([
+                    log.no,
+                    `Cekpoin ${log.checkpoint}`,
+                    log.topic,
+                    log.question,
+                    log.correctAnswer,
+                    log.attempts,
+                    log.status,
+                    log.points
+                ]);
+            });
+
+            const csvContent = "\uFEFF" + csvRows.map(r => r.map(esc).join(",")).join("\n");
+            triggerFileDownload(`Rekap_Nilai_PJUTS_${safeName}.csv`, csvContent, "text/csv;charset=utf-8;");
+        });
+
+        /**
+         * Update Tampilan Kartu Cekpoin & Misi di Sidebar
+         */
+        function updateSidebarUI() {
+            const missionBadge = document.getElementById('missionBadge');
+            const missionText = document.getElementById('missionText');
+
+            if (gameState.checkpointsCompleted < 4) {
+                const nextCp = gameState.checkpointsCompleted + 1;
+                const cpTitles = [
+                    "",
+                    "Level 1: Komponen Utama",
+                    "Level 2: Tantangan Lapangan",
+                    "Level 3: Detektif Sistem",
+                    "Level 4: Bos Terakhir"
+                ];
+                missionBadge.textContent = `MISI ${nextCp}`;
+                missionText.innerHTML = `Temukan & nyalakan <strong>Tiang PJUTS #${nextCp}</strong> (${cpTitles[nextCp]})!`;
+            } else {
+                missionBadge.textContent = "MISI AKHIR";
+                missionBadge.className = "px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shrink-0";
+                missionText.innerHTML = `Semua lampu menyala! Segera menuju <strong>Gardu Utama (★)</strong> untuk menyelesaikan misi!`;
+            }
+
+            for (let i = 1; i <= 4; i++) {
+                const card = document.getElementById(`cpCard${i}`);
+                const icon = document.getElementById(`cpIcon${i}`);
+                const status = document.getElementById(`cpStatus${i}`);
+                const title = card.querySelector('h3');
+
+                if (i <= gameState.checkpointsCompleted) {
+                    card.className = "p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/40 flex items-center gap-3 transition";
+                    icon.className = "w-8 h-8 rounded-lg bg-emerald-500 text-slate-950 font-tech font-bold flex items-center justify-center text-sm shrink-0";
+                    icon.textContent = "✓";
+                    title.className = "text-xs font-bold text-emerald-300 truncate";
+                    status.className = "text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300";
+                    status.textContent = "MENYALA";
+                } else if (i === gameState.checkpointsCompleted + 1) {
+                    card.className = "p-3 rounded-xl bg-amber-500/10 border border-amber-500/40 flex items-center gap-3 transition";
+                    icon.className = "w-8 h-8 rounded-lg bg-amber-500 text-slate-950 font-tech font-bold flex items-center justify-center text-sm shrink-0";
+                    icon.textContent = i;
+                    title.className = "text-xs font-bold text-amber-300 truncate";
+                    status.className = "text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300";
+                    status.textContent = "AKTIF";
+                } else {
+                    card.className = "p-3 rounded-xl bg-slate-800/50 border border-slate-700/60 flex items-center gap-3 opacity-60 transition";
+                    icon.className = "w-8 h-8 rounded-lg bg-slate-700 text-slate-300 font-tech font-bold flex items-center justify-center text-sm shrink-0";
+                    icon.textContent = i;
+                    title.className = "text-xs font-bold text-slate-300 truncate";
+                    status.className = "text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-800 text-slate-400";
+                    status.textContent = "TERKUNCI";
+                }
+            }
+
+            const fCard = document.getElementById('cpCardFinish');
+            const fIcon = document.getElementById('cpIconFinish');
+            const fStatus = document.getElementById('cpStatusFinish');
+            const fTitle = fCard.querySelector('h3');
+
+            if (gameState.checkpointsCompleted === 4) {
+                fCard.className = "p-3 rounded-xl bg-emerald-500/15 border border-emerald-400/50 flex items-center gap-3 transition solar-glow";
+                fIcon.className = "w-8 h-8 rounded-lg bg-emerald-400 text-slate-950 font-tech font-bold flex items-center justify-center text-sm shrink-0";
+                fTitle.className = "text-xs font-bold text-emerald-300 truncate";
+                fStatus.className = "text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300";
+                fStatus.textContent = "TERBUKA";
+            } else {
+                fCard.className = "p-3 rounded-xl bg-slate-800/50 border border-slate-700/60 flex items-center gap-3 opacity-60 transition";
+                fIcon.className = "w-8 h-8 rounded-lg bg-slate-700 text-slate-300 font-tech font-bold flex items-center justify-center text-sm shrink-0";
+                fTitle.className = "text-xs font-bold text-slate-300 truncate";
+                fStatus.className = "text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-800 text-slate-400";
+                fStatus.textContent = "TERKUNCI";
+            }
+        }
+
+        /**
+         * Logika Pergerakan Pemain (Siswa) di Dalam Labirin
+         */
+        function movePlayer(dr, dc) {
+            if (!gameState.isPlaying || gameState.isQuizOpen) return;
+
+            const nr = gameState.player.r + dr;
+            const nc = gameState.player.c + dc;
+
+            if (nr < 0 || nr >= gameState.rows || nc < 0 || nc >= gameState.cols) return;
+
+            const targetCell = gameState.grid[nr][nc];
+
+            if (targetCell === 1) {
+                playSound('bump');
+                return;
+            }
+
+            if (targetCell === 3 || targetCell === 5 || targetCell === 7) {
+                playSound('bump');
+                const gateNum = targetCell === 3 ? 1 : targetCell === 5 ? 2 : 3;
+                showToast(`Gerbang #${gateNum} terkunci! Nyalakan Tiang PJUTS #${gateNum} terlebih dahulu.`);
+                return;
+            }
+
+            if (targetCell === 9 && gameState.checkpointsCompleted < 4) {
+                playSound('bump');
+                showToast(`Gardu Utama terkunci! Selesaikan seluruh 4 Cekpoin terlebih dahulu (${gameState.checkpointsCompleted}/4).`);
+                return;
+            }
+
+            gameState.player.r = nr;
+            gameState.player.c = nc;
+            playSound('step');
+            drawMaze();
+
+            const cpMap = { 2: 1, 4: 2, 6: 3, 8: 4 };
+            if (cpMap[targetCell]) {
+                const cpLevel = cpMap[targetCell];
+                if (cpLevel === gameState.checkpointsCompleted + 1) {
+                    playSound('checkpoint');
+                    openQuizModal(cpLevel);
+                } else if (cpLevel > gameState.checkpointsCompleted + 1) {
+                    showToast(`Tiang PJUTS #${cpLevel} belum aktif! Selesaikan Cekpoin #${gameState.checkpointsCompleted + 1} dulu.`);
+                }
+            } else if (targetCell === 9 && gameState.checkpointsCompleted === 4) {
+                triggerVictory();
+            }
+        }
+
+        /**
+         * ============================================================================
+         * RENDERING KANVAS LABIRIN & PENCAHAYAAN DINAMIS
+         * ============================================================================
+         */
+        function drawMaze() {
+            const w = canvas.width;
+            const h = canvas.height;
+            if (!w || !h) return;
+
+            const cellSize = w / gameState.cols;
+            ctx.clearRect(0, 0, w, h);
+
+            // 1. Gambar Sel Dasar (Jalan & Dinding)
+            for (let r = 0; r < gameState.rows; r++) {
+                for (let c = 0; c < gameState.cols; c++) {
+                    const cell = gameState.grid[r][c];
+                    const x = c * cellSize;
+                    const y = r * cellSize;
+
+                    if (cell === 1) {
+                        // Dinding Blok
+                        ctx.fillStyle = "#1e293b";
+                        ctx.fillRect(x, y, cellSize + 0.5, cellSize + 0.5);
+                        ctx.strokeStyle = "#0f172a";
+                        ctx.lineWidth = 1;
+                        ctx.strokeRect(x + 1, y + 1, cellSize - 2, cellSize - 2);
+                    } else {
+                        // Jalan Aspal
+                        ctx.fillStyle = "#0b1120";
+                        ctx.fillRect(x, y, cellSize + 0.5, cellSize + 0.5);
+                        ctx.strokeStyle = "rgba(30, 41, 59, 0.35)";
+                        ctx.lineWidth = 0.5;
+                        ctx.strokeRect(x, y, cellSize, cellSize);
+                    }
+
+                    // Gerbang Terkunci (3, 5, 7)
+                    if (cell === 3 || cell === 5 || cell === 7) {
+                        ctx.fillStyle = "rgba(244, 63, 94, 0.25)";
+                        ctx.fillRect(x + 2, y + 2, cellSize - 4, cellSize - 4);
+                        ctx.strokeStyle = "#fb7185";
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(x + 3, y + 3, cellSize - 6, cellSize - 6);
+
+                        ctx.fillStyle = "#fda4af";
+                        ctx.font = `bold ${Math.floor(cellSize * 0.36)}px Orbitron, sans-serif`;
+                        ctx.textAlign = "center";
+                        ctx.textBaseline = "middle";
+                        ctx.fillText("G", x + cellSize / 2, y + cellSize / 2);
+                    }
+
+                    // Cekpoin Tiang PJUTS Belum Menyala (2, 4, 6, 8)
+                    const cpMap = { 2: 1, 4: 2, 6: 3, 8: 4 };
+                    if (cpMap[cell]) {
+                        const cpNum = cpMap[cell];
+                        const isNext = cpNum === gameState.checkpointsCompleted + 1;
+                        const cx = x + cellSize / 2;
+                        const cy = y + cellSize / 2;
+
+                        if (isNext) {
+                            const pulseGrad = ctx.createRadialGradient(cx, cy, 2, cx, cy, cellSize * 0.55);
+                            pulseGrad.addColorStop(0, "rgba(250, 204, 21, 0.55)");
+                            pulseGrad.addColorStop(1, "rgba(250, 204, 21, 0)");
+                            ctx.fillStyle = pulseGrad;
+                            ctx.beginPath();
+                            ctx.arc(cx, cy, cellSize * 0.55, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+
+                        ctx.beginPath();
+                        ctx.arc(cx, cy, cellSize * 0.32, 0, Math.PI * 2);
+                        ctx.fillStyle = isNext ? "#f59e0b" : "#334155";
+                        ctx.fill();
+                        ctx.lineWidth = 2;
+                        ctx.strokeStyle = isNext ? "#fef08a" : "#64748b";
+                        ctx.stroke();
+
+                        ctx.fillStyle = isNext ? "#0f172a" : "#cbd5e1";
+                        ctx.font = `bold ${Math.floor(cellSize * 0.36)}px Orbitron, sans-serif`;
+                        ctx.textAlign = "center";
+                        ctx.textBaseline = "middle";
+                        ctx.fillText(cpNum, cx, cy + 1);
+                    }
+
+                    // Gardu Utama / Finis (9)
+                    if (cell === 9) {
+                        const cx = x + cellSize / 2;
+                        const cy = y + cellSize / 2;
+                        const isUnlocked = gameState.checkpointsCompleted === 4;
+
+                        ctx.fillStyle = isUnlocked ? "rgba(16, 185, 129, 0.25)" : "rgba(51, 65, 85, 0.3)";
+                        ctx.fillRect(x + 2, y + 2, cellSize - 4, cellSize - 4);
+
+                        ctx.beginPath();
+                        ctx.arc(cx, cy, cellSize * 0.35, 0, Math.PI * 2);
+                        ctx.fillStyle = isUnlocked ? "#10b981" : "#1e293b";
+                        ctx.fill();
+                        ctx.lineWidth = 2;
+                        ctx.strokeStyle = isUnlocked ? "#6ee7b7" : "#475569";
+                        ctx.stroke();
+
+                        ctx.fillStyle = isUnlocked ? "#022c22" : "#94a3b8";
+                        ctx.font = `bold ${Math.floor(cellSize * 0.4)}px sans-serif`;
+                        ctx.textAlign = "center";
+                        ctx.textBaseline = "middle";
+                        ctx.fillText("★", cx, cy + 1);
+                    }
+                }
+            }
+
+            // 2. Gambar Tiang PJUTS yang Sudah Menyala Terang
+            gameState.litPoles.forEach(pole => {
+                const px = (pole.c + 0.5) * cellSize;
+                const py = (pole.r + 0.5) * cellSize;
+
+                const lampGlow = ctx.createRadialGradient(px, py, 2, px, py, cellSize * 1.4);
+                lampGlow.addColorStop(0, "rgba(253, 224, 71, 0.5)");
+                lampGlow.addColorStop(0.6, "rgba(250, 204, 21, 0.15)");
+                lampGlow.addColorStop(1, "rgba(250, 204, 21, 0)");
+                ctx.fillStyle = lampGlow;
+                ctx.beginPath();
+                ctx.arc(px, py, cellSize * 1.4, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.arc(px, py, cellSize * 0.24, 0, Math.PI * 2);
+                ctx.fillStyle = "#fef08a";
+                ctx.fill();
+                ctx.strokeStyle = "#eab308";
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            });
+
+            // 3. Efek Kegelapan Malam (Fog of War) dengan Lubang Cahaya di Sekitar Siswa & Tiang PJUTS
+            const isRadarOn = Date.now() < gameState.radarActiveUntil;
+            if (!isRadarOn && gameState.checkpointsCompleted < 4) {
+                const fogCanvas = document.createElement('canvas');
+                fogCanvas.width = w;
+                fogCanvas.height = h;
+                const fCtx = fogCanvas.getContext('2d');
+
+                // Tutup gelap malam
+                fCtx.fillStyle = "rgba(2, 6, 23, 0.84)";
+                fCtx.fillRect(0, 0, w, h);
+
+                fCtx.globalCompositeOperation = 'destination-out';
+
+                // Cahaya senter di sekitar Pemain (Siswa)
+                const playerX = (gameState.player.c + 0.5) * cellSize;
+                const playerY = (gameState.player.r + 0.5) * cellSize;
+                const pGrad = fCtx.createRadialGradient(playerX, playerY, cellSize * 0.8, playerX, playerY, cellSize * 3.1);
+                pGrad.addColorStop(0, "rgba(0, 0, 0, 1)");
+                pGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+                fCtx.fillStyle = pGrad;
+                fCtx.beginPath();
+                fCtx.arc(playerX, playerY, cellSize * 3.1, 0, Math.PI * 2);
+                fCtx.fill();
+
+                // Cahaya dari Tiang PJUTS yang sudah menyala
+                gameState.litPoles.forEach(pole => {
+                    const lx = (pole.c + 0.5) * cellSize;
+                    const ly = (pole.r + 0.5) * cellSize;
+                    const lGrad = fCtx.createRadialGradient(lx, ly, cellSize * 1.2, lx, ly, cellSize * 3.6);
+                    lGrad.addColorStop(0, "rgba(0, 0, 0, 1)");
+                    lGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+                    fCtx.fillStyle = lGrad;
+                    fCtx.beginPath();
+                    fCtx.arc(lx, ly, cellSize * 3.6, 0, Math.PI * 2);
+                    fCtx.fill();
+                });
+
+                ctx.drawImage(fogCanvas, 0, 0);
+            }
+
+            // 4. Gambar Karakter Siswa (Pemain) di Lapisan Teratas
+            const px = (gameState.player.c + 0.5) * cellSize;
+            const py = (gameState.player.r + 0.5) * cellSize;
+
+            // Aura Senter Siswa
+            const glow = ctx.createRadialGradient(px, py, 2, px, py, cellSize * 0.65);
+            glow.addColorStop(0, "rgba(56, 189, 248, 0.8)");
+            glow.addColorStop(1, "rgba(56, 189, 248, 0)");
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(px, py, cellSize * 0.65, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Badan & Topi Siswa
+            ctx.beginPath();
+            ctx.arc(px, py, cellSize * 0.3, 0, Math.PI * 2);
+            ctx.fillStyle = "#38bdf8";
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = "#ffffff";
+            ctx.stroke();
+
+            // Aksen Topi Kuning Siswa
+            ctx.beginPath();
+            ctx.arc(px, py - cellSize * 0.06, cellSize * 0.18, Math.PI, 0);
+            ctx.fillStyle = "#facc15";
+            ctx.fill();
+        }
+
+        /**
+         * ============================================================================
+         * EVENT LISTENERS (KEYBOARD, SENTUH / SWIPE, TOMBOL UI)
+         * ============================================================================
+         */
+        window.addEventListener('keydown', (e) => {
+            if (gameState.isQuizOpen || !gameState.isPlaying) return;
+            const key = e.key.toLowerCase();
+            if (key === 'arrowup' || key === 'w') {
+                e.preventDefault();
+                movePlayer(-1, 0);
+            } else if (key === 'arrowdown' || key === 's') {
+                e.preventDefault();
+                movePlayer(1, 0);
+            } else if (key === 'arrowleft' || key === 'a') {
+                e.preventDefault();
+                movePlayer(0, -1);
+            } else if (key === 'arrowright' || key === 'd') {
+                e.preventDefault();
+                movePlayer(0, 1);
+            }
+        });
+
+        // Kontrol D-Pad Mobile
+        document.getElementById('btnUp').addEventListener('click', () => movePlayer(-1, 0));
+        document.getElementById('btnDown').addEventListener('click', () => movePlayer(1, 0));
+        document.getElementById('btnLeft').addEventListener('click', () => movePlayer(0, -1));
+        document.getElementById('btnRight').addEventListener('click', () => movePlayer(0, 1));
+
+        // Kontrol Usap (Swipe) pada Kanvas Labirin
+        let touchStartX = 0;
+        let touchStartY = 0;
+        canvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length > 0) {
+                touchStartX = e.touches[0].clientX;
+                touchStartY = e.touches[0].clientY;
+            }
+        }, { passive: true });
+
+        canvas.addEventListener('touchend', (e) => {
+            if (e.changedTouches.length > 0) {
+                const dx = e.changedTouches[0].clientX - touchStartX;
+                const dy = e.changedTouches[0].clientY - touchStartY;
+                if (Math.abs(dx) > 22 || Math.abs(dy) > 22) {
+                    if (Math.abs(dx) > Math.abs(dy)) {
+                        movePlayer(0, dx > 0 ? 1 : -1);
+                    } else {
+                        movePlayer(dy > 0 ? 1 : -1, 0);
+                    }
+                }
+            }
+        }, { passive: true });
+
+        // Tombol Radar Penerangan Sementara (3 Detik)
+        document.getElementById('btnHintRadar').addEventListener('click', () => {
+            if (!gameState.isPlaying) return;
+            gameState.radarActiveUntil = Date.now() + 3000;
+            playSound('checkpoint');
+            showToast("Radar aktif! Seluruh peta terlihat selama 3 detik.");
+            drawMaze();
+            setTimeout(() => {
+                drawMaze();
+            }, 3050);
+        });
+
+        // Toggle Suara
+        document.getElementById('btnSound').addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            document.getElementById('iconSoundOn').classList.toggle('hidden', !soundEnabled);
+            document.getElementById('iconSoundOff').classList.toggle('hidden', soundEnabled);
+        });
+
+        // Mulai Game dari Modal Pembuka (Login Siswa)
+        document.getElementById('btnStartGame').addEventListener('click', () => {
+            const inputName = document.getElementById('playerNameInput').value.trim();
+            const inputClass = document.getElementById('playerClassInput').value.trim();
+            if (inputName) {
+                gameState.playerName = inputName;
+            }
+            if (inputClass) {
+                gameState.playerClass = inputClass.toUpperCase();
+            }
+            document.getElementById('introModal').classList.add('hidden');
+            initAudio();
+            playSound('checkpoint');
+            resetGame();
+        });
+
+        // Main Lagi dari Modal Kemenangan
+        document.getElementById('btnPlayAgain').addEventListener('click', () => {
+            const vModal = document.getElementById('victoryModal');
+            vModal.classList.add('hidden');
+            vModal.classList.remove('flex');
+            resetGame();
+        });
+
+        // Render awal latar kanvas saat halaman dimuat
+        window.addEventListener('load', () => {
+            gameState.grid = MAZE_TEMPLATE.map(row => [...row]);
+            resizeCanvas();
+        });
+    </script>
+</body>
+</html>
